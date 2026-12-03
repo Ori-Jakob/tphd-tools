@@ -129,7 +129,7 @@ if (-not $NoBuild) {
     Invoke-Make $RepoRoot $toolVars
 }
 
-foreach ($f in @($ToolRpl, $LoaderWps, (Join-Path $PackDir 'rules.txt'), (Join-Path $PackDir 'patch_tphd_tools.asm'))) {
+foreach ($f in @($ToolRpl, $LoaderWps, (Join-Path $PackDir 'rules.txt'), (Join-Path $PackDir 'patch_tphd_tools.asm'), (Join-Path $PackDir 'patch_tphd_tools_v82.asm'))) {
     if (-not (Test-Path $f)) { throw "missing $f" }
 }
 

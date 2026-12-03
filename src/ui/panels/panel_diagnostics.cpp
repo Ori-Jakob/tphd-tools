@@ -1,6 +1,7 @@
 #include "ui/panels.h"
 
 #include "app/cemu.h"
+#include "app/game_version.h"
 #include "core/config.h"
 #include "core/hotkeys.h"
 #include "core/input.h"
@@ -33,6 +34,7 @@ void DrawDiagnostics()
     ImGui::Text("Host: %s", App::g_underCemu ? "Cemu" : "rpl-loader");
     if (App::g_underCemu)
         ImGui::Text("Pack block: v%u", (unsigned)App::PackVersion());
+    ImGui::Text("Game executable: %s", App::GameVersion::Name(App::GameVersion::Current()));
     ImGui::Text("Data delta: %08X", (unsigned)g_tphdGameDataDelta);
     ImGui::Text("GamePad only: %s", mDoGph_isDrcOnly() ? "yes" : "no");
 }

@@ -1,6 +1,9 @@
 #include "app/code_hooks.h"
+#include "app/game_version.h"
 
 #include "core/logger.h"
+
+#include "libtphd/reloc.h"
 
 #include <coreinit/cache.h>
 
@@ -77,12 +80,16 @@ namespace App {
 namespace CodeHooks {
 enum Shape : uint8_t { CALL, JUMP, CALL_EXP, JUMP_EXP };
 
+// addr and expected are v81's. Addresses from TPHD_TEXT_SHIFT_FROM on move with the
+// game version, see TPHD_TEXT(). expectedV82 is for the rare site whose word
+// changes by itself: 0 means the same as expected.
 struct Site {
     const char* name;
     uint32_t    addr;
     uint32_t    expected;
     Shape       shape;
     void      (*hook)();
+    uint32_t    expectedV82;
 };
 
 // Order is the pack's _pkh_ table order in Cemu/graphicspack/patch_tphd_tools.asm.
@@ -125,7 +132,8 @@ static const Site kSites[] = {
     { "noFallDamageA",       0x0208C398u, 0x4BFFFA7Du, CALL, tphdNoFallDamageHook },
     { "noFallDamageB",       0x020A1C34u, 0x4BFEA1E1u, CALL, tphdNoFallDamageHook },
     { "noFallDamageC",       0x020BF018u, 0x4BFCCDFDu, CALL, tphdNoFallDamageHook },
-    { "fairyRevival",        0x0203152Cu, 0x48A74F35u, CALL, tphdAlwaysFairyRevivalHook },
+    // A bl whose callee moved by -4 in v82, so its displacement changed
+    { "fairyRevival",        0x0203152Cu, 0x48A74F35u, CALL, tphdAlwaysFairyRevivalHook, 0x48A74F31u },
 
     { "starGameClear",       0x024DC584u, 0x80630E0Cu, JUMP, tphdStarGameClearHook },
     { "canoeScoreA",         0x021A37B4u, 0x4182007Cu, JUMP, tphdCanoeScoreSkipHook },
@@ -199,6 +207,12 @@ static const bool kExperimental = true;
 static const bool kExperimental = false;
 #endif
 
+static uint32_t expectedWord(const Site& s)
+{
+    return GameVersion::Current() == GameVersion::V82 && s.expectedV82 ? s.expectedV82
+                                                                     : s.expected;
+}
+
 static bool wanted(const Site& s)
 {
     return kExperimental || (s.shape != CALL_EXP && s.shape != JUMP_EXP);
@@ -218,8 +232,8 @@ bool Install(const RplHost* host)
         ++total;
         RplHook& h = s_hooks[i];
         h.name        = s.name;
-        h.linkAddr    = s.addr;
-        h.expected    = s.expected;
+        h.linkAddr    = TPHD_TEXT(s.addr);
+        h.expected    = expectedWord(s);
         h.shape       = s.shape == CALL || s.shape == CALL_EXP ? RPL_SHAPE_CALL : RPL_SHAPE_JUMP;
         h.flags       = RPL_HOOK_OPTIONAL;
         h.hook        = (const void*)s.hook;
@@ -230,7 +244,7 @@ bool Install(const RplHost* host)
         if (host->addHook(host, &h) == 0)
             ++applied;
         else
-            Logger::LogWarn("[hooks] %s at %08X did not apply", s.name, (unsigned)s.addr);
+            Logger::LogWarn("[hooks] %s at %08X did not apply", s.name, (unsigned)h.linkAddr);
     }
     Logger::Log("[hooks] %u of %u code hooks applied", (unsigned)applied, (unsigned)total);
     return applied == total;

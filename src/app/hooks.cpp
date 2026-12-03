@@ -3,6 +3,8 @@
 #include "app/code_hooks.h"
 #include "app/present.h"
 
+#include "libtphd/reloc.h"
+
 #include <gx2/context.h>
 #include <gx2/surface.h>
 #include <gx2/swap.h>
@@ -27,6 +29,29 @@ RPL_DECL_REPLACE(void, GX2SetContextState, GX2ContextState* state)
         real_GX2SetContextState(state);
 }
 
+// The frame hook cannot sit in gHooks: its address depends on the game version,
+// which is only known once the title is running. It is still required.
+static RplHook s_frameHook =
+    RPL_REPLACE(cCt_Counter, 0x02BEF838u, 0x3D401029u, RPL_HOOK_REQUIRED);
+
+bool InstallFrameHook(const RplHost* host)
+{
+    if (!host)
+        return false;
+    if (g_underCemu)
+        return true;   // the Cemu graphics pack patches it
+
+    s_frameHook.linkAddr = TPHD_TEXT(0x02BEF838u);
+    const int rc = host->addHook(host, &s_frameHook);
+    if (rc != 0) {
+        host->log(host, RPL_LOG_ERROR,
+                  "required hook cCt_Counter at %08X did not apply (%d)",
+                  (unsigned)s_frameHook.linkAddr, rc);
+        return false;
+    }
+    return true;
+}
+
 bool RegisterDynamicHooks(const RplHost* host)
 {
     if (!host)
@@ -39,7 +64,6 @@ bool RegisterDynamicHooks(const RplHost* host)
 }
 
 const RplHook gHooks[] = {
-    RPL_REPLACE(cCt_Counter, 0x02BEF838u, 0x3D401029u, RPL_HOOK_REQUIRED),
     RPL_REPLACE_LIB(GX2CopyColorBufferToScanBuffer, "gx2", RPL_HOOK_REQUIRED),
     RPL_REPLACE_LIB(GX2SetContextState, "gx2", RPL_HOOK_REQUIRED),
 };

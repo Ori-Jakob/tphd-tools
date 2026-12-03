@@ -9,6 +9,7 @@
 .extern g_tphdInfiniteEnemyHealthEnabled
 .extern g_tphdNoFallDamageEnabled
 .extern g_tphdAlwaysFairyRevivalEnabled
+.extern g_tphdFairyRevivalTarget
 
 .global tphdDamageReceivedHook
 .type tphdDamageReceivedHook, @function
@@ -140,8 +141,9 @@ tphdAlwaysFairyRevivalHook:
     li 3, 1
     blr
 .Lalways_fairy_native:
-    lis 12, 0x02AA
-    ori 12, 12, 0x6460
+    # The callee is 0x02AA6460 on v81 and 0x02AA645C on v82, set by GameVersion::Detect
+    lis 12, g_tphdFairyRevivalTarget@ha
+    lwz 12, g_tphdFairyRevivalTarget@l(12)
     mtctr 12
     bctr
 .size tphdAlwaysFairyRevivalHook, .-tphdAlwaysFairyRevivalHook

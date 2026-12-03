@@ -1,4 +1,5 @@
 #include "app/cemu.h"
+#include "app/game_version.h"
 #include "app/hooks.h"
 #include "app/present.h"
 
@@ -59,6 +60,16 @@ static int OnInit(const RplHost* host)
     Logger::Log("tphd-tools %s by %s, built %s %s, %s title, data delta %08X",
                 TPHD_TOOLS_VERSION, TPHD_TOOLS_AUTHOR, __DATE__, __TIME__,
                 regionName(titleId), (unsigned)dataDelta);
+
+    // Everything below addresses game code, and v82 moved it
+    const GameVersion::Id version = GameVersion::Detect(host);
+    if (version == GameVersion::UNKNOWN) {
+        host->log(host, RPL_LOG_ERROR,
+                  "unsupported game executable; tphd-tools knows v81 and v82");
+        return -1;
+    }
+    if (!InstallFrameHook(host))
+        return -1;
 
     const bool dynHooked = RegisterDynamicHooks(host);
     Input::SetHost(host);

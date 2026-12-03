@@ -162,8 +162,9 @@ static const uint32_t kProcNameOff     = 2u;
 static const uint32_t kProcFriendlyOff = 32u;
 
 typedef void (*dSv_info_setSwitch_t)(dSv_info_c* info, int flag, int roomNo);
-static const uint32_t kOnSwitchAddr  = 0x02AA8714u;
-static const uint32_t kOffSwitchAddr = 0x02AA8780u;
+// v81 link addresses, moved by TPHD_TEXT() on v82
+static uint32_t onSwitchAddr()  { return TPHD_TEXT(0x02AA8714u); }
+static uint32_t offSwitchAddr() { return TPHD_TEXT(0x02AA8780u); }
 
 enum { OV_IDLE = 0, OV_TEARDOWN, OV_WAIT, OV_APPLY };
 
@@ -984,8 +985,8 @@ static bool setCurrentAreaFlag(const StateCommand& command)
         return true;
     case AREA_FLAG_SWITCH: {
         const dSv_info_setSwitch_t setter =
-            (dSv_info_setSwitch_t)(uintptr_t)(command.flagValue ? kOnSwitchAddr
-                                                                : kOffSwitchAddr);
+            (dSv_info_setSwitch_t)(uintptr_t)(command.flagValue ? onSwitchAddr()
+                                                                : offSwitchAddr());
         setter(dComIfGs_getSaveData(), command.flagIndex, dStage_getRoomNo());
         return true;
     }

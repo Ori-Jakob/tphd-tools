@@ -2,13 +2,22 @@
 
 An in-game menu for The Legend of Zelda: Twilight Princess HD with practice tools, cheats, camera options and HUDs. It runs on a Wii U with Aroma and on Cemu, from the same `tphd_tools.rpl`.
 
-Supported games (all v81, they share one executable):
+Supported games:
 
-| Region | Title ID |
-| --- | --- |
-| USA | `000500001019E500` |
-| Europe | `000500001019E600` |
-| Japan | `000500001019C800` |
+| Region | Title ID | Executable |
+| --- | --- | --- |
+| USA | `000500001019E500` | v81 |
+| Europe | `000500001019E600` | v81 |
+| Japan | `000500001019C800` | v81 and v82 (the update) |
+
+The tools look at the running executable to tell v81 from v82. The v82 code is the v81 code with one
+instruction removed, so everything from `0x02AA0000` on sits 4 bytes lower; the tools move their
+addresses to match (`TPHD_TEXT()` in `libtphd/reloc.h`, `app/game_version.h`). Any other executable,
+for example the Japanese game without its update, is refused with a message in the log.
+
+On Cemu the v82 game uses its own graphics pack file, `patch_tphd_tools_v82.asm`. It is derived from
+the v81 one by `tools/make_pack_v82.py <path to the v82 Zelda.rpx>`; re-run it after changing the
+code hooks.
 
 ## Download
 

@@ -44,7 +44,7 @@ typedef uint32_t (*MenuAcceptFn)();
 
 static bool holdingB()
 {
-    return ((GetHoldBFn)0x02AF817Cu)(0) != 0;
+    return ((GetHoldBFn)TPHD_TEXT(0x02AF817Cu))(0) != 0;
 }
 
 static void applyInstantText(void* seqProc)
@@ -67,7 +67,7 @@ static void applyInstantText(void* seqProc)
 
 uint32_t tphdInstantTextOutnowAccept()
 {
-    if (((MenuAcceptFn)0x02A18A50u)() != 0)
+    if (((MenuAcceptFn)TPHD_TEXT(0x02A18A50u))() != 0)
         return 1;
     return g_tphdInstantTextEnabled && holdingB() ? 1 : 0;
 }
